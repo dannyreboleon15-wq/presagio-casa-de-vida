@@ -684,8 +684,34 @@
     const videosValidos = CONFIG.videosYouTube.map(extraerIdYouTube).filter(Boolean);
     if (videosValidos.length > 0) {
       contenedorVideos.innerHTML = videosValidos
-        .map(id => `<div class="video-box"><iframe src="https://www.youtube.com/embed/${id}" allowfullscreen></iframe></div>`)
+        .map(id => {
+          const embedUrl = `https://www.youtube.com/embed/${id}?autoplay=1&mute=1&playsinline=1&enablejsapi=1&rel=0&loop=1&playlist=${id}`;
+          return `<div class="video-box"><iframe class="yt-auto-scroll" data-src="${embedUrl}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`;
+        })
         .join("");
+
+      const observadorVideo = new IntersectionObserver((entradas) => {
+        entradas.forEach(entrada => {
+          const iframe = entrada.target;
+          if (entrada.isIntersecting) {
+            if (!iframe.src) {
+              iframe.src = iframe.dataset.src;
+            } else {
+              iframe.contentWindow?.postMessage(
+                JSON.stringify({ event: "command", func: "playVideo", args: "" }),
+                "*"
+              );
+            }
+          } else if (iframe.src) {
+            iframe.contentWindow?.postMessage(
+              JSON.stringify({ event: "command", func: "pauseVideo", args: "" }),
+              "*"
+            );
+          }
+        });
+      }, { threshold: 0.5 });
+
+      contenedorVideos.querySelectorAll(".yt-auto-scroll").forEach(el => observadorVideo.observe(el));
     } else {
       contenedorVideos.innerHTML = `<div class="video-placeholder">Próximamente publicaremos aquí los videos promocionales e invitaciones de <strong>Presagio</strong>.</div>`;
     }
